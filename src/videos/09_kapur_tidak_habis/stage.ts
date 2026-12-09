@@ -14,11 +14,20 @@
 // kapur + kotak "SISA KAPUR". Karakter engine selalu menghadap
 // kamera (billboard) — arah hadap diatur lewat gaze.
 //
-// Aksi: 'present'/'point'/'think'/'shrug'/'cheer'/'talk'/'eureka'
-// sudah ada di rig — TIDAK perlu aksi baru 'meltPour': menuang
-// ditunjukkan lewat panci yang miring (pourK di set.tsx) + uap +
-// cetakan terisi (moldK). Aksi "menulis di papan" TIDAK ada di rig —
-// guru memakai 'point' (lengan ke arah papan) + debu kapur (dustK).
+// Aksi: 'present'/'point'/'think'/'shrug'/'cheer'/'eureka'/'talk'
+// DILARANG di CU/MCU (v4, Poin 33 — bukti MP4 final + still v4):
+// 'point'/'eureka'/'cheer' mengangkat 1-2 lengan lurus keluar frame
+// (t_002, t_018); 'shrug'/'think' menyilangkan kedua lengan jadi X
+// di dada (t_004, t_011); 'talk' TIDAK AMAN di CU/MCU meski sempat
+// dikira aman — rig 'talk' (rig.tsx) mengayunkan lengan kanan ke
+// [0,8, 2,0] rad setiap 16 frame, dan di CU F11 (still v4 f503)
+// lengan guru baru keluar frame kanan (tangan tidak terlihat).
+// 'talk' hanya di WS/FS/MS. Pose aman CU/MCU: 'idle' (lengan di
+// sisi, terbukti aman di F18 f915), 'proud' (HIP_HAND, tangan di
+// pinggang, terbukti aman di F3/F27/F28), 'lookSide' (lengan idle +
+// kepala menoleh). CATATAN: properti `talk: true` pada PersonP
+// (viseme mulut) TERPISAH dari aksi 'talk' — mulut tetap bergerak
+// saat pose tubuh 'idle' selama `talk: true` dipasang.
 //
 // Papan tulis (reprise Poin 21): boardK 0 = pagi kosong, 1 = penuh
 // tulisan (setelah guru menulis), 2 = "BISA" besar (end).
@@ -109,7 +118,7 @@ export function stage(f: number): Stage {
         p: [-24, 0, 2.6],
         ...seq(lf, [
           [0, 'present', 'happy'],
-          [W('hook', 'tidak'), 'eureka', 'proud'],
+          [W('hook', 'tidak'), 'proud', 'proud'],
         ]),
         gaze: 'cam',
       },
@@ -121,7 +130,12 @@ export function stage(f: number): Stage {
       },
       {
         who: 'youngman',
-        p: inClass ? [-21.5, 0, 5.4] : [-1.0, 0, 13.5],
+        // v4: digeser dari (-1,0, 13,5) ke (-2,2, 13,2) — di posisi
+        // lama ia subjek paling timur dan kepalanya jatuh 14% di luar
+        // tepi kanan frame WS F1 (gates CROP hook0 f24, terungkap
+        // setelah snap cut F2; di v3 lolos karena kamera sedang
+        // bergerak saat frame itu dicek).
+        p: inClass ? [-21.5, 0, 5.4] : [-2.2, 0, 13.2],
         ...seq(lf, [[0, 'idle', 'happy']]),
         gaze: inClass ? [-24, 1.0, 2.6] : [-6, 1.0, 13.0],
       },
@@ -155,8 +169,8 @@ export function stage(f: number): Stage {
       who: 'teacher',
       p: [-24, 0, 2.6],
       ...seq(lf, [
-        [0, 'point', 'happy'],
-        [W('tokoh', 'tidak'), 'shrug', 'confused'],
+        [0, 'idle', 'happy'],
+        [W('tokoh', 'tidak'), 'lookSide', 'confused'],
       ]),
       gaze: 'cam',
     });
@@ -170,9 +184,9 @@ export function stage(f: number): Stage {
       who: 'kid',
       p: [-10, 0, 6.6],
       ...seq(lf, [
-        [0, 'think', 'neutral'],
-        [W('korban1', 'sama,'), 'shrug', 'surprised'],
-        [W('korban1', 'tetap'), 'point', 'proud'],
+        [0, 'idle', 'neutral'],
+        [W('korban1', 'sama,'), 'idle', 'surprised'],
+        [W('korban1', 'tetap'), 'proud', 'proud'],
       ]),
       gaze: 'cam',
     });
@@ -196,8 +210,8 @@ export function stage(f: number): Stage {
         p: [-3.5, 0, 15.5],
         ...seq(lf, [
           [0, 'talk', 'happy'],
-          [W('korban2', 'tertawa.'), 'cheer', 'happy'],
-          [W('korban2', 'mengganti'), 'point', 'proud'],
+          [W('korban2', 'tertawa.'), 'idle', 'happy'],
+          [W('korban2', 'mengganti'), 'proud', 'proud'],
         ]),
         gaze: 'cam',
       },
@@ -230,9 +244,9 @@ export function stage(f: number): Stage {
       who: 'nurse',
       p: [-21.5, 0, 5.6],
       ...seq(lf, [
-        [0, 'think', 'suspicious'],
-        [W('bukti', 'debunya'), 'point', 'suspicious'],
-        [W('bukti', 'aneh.'), 'shrug', 'confused'],
+        [0, 'idle', 'suspicious'],
+        [W('bukti', 'debunya'), 'idle', 'suspicious'],
+        [W('bukti', 'aneh.'), 'idle', 'confused'],
       ]),
       gaze: [-22, 1.0, 3.4],
     });
@@ -256,7 +270,7 @@ export function stage(f: number): Stage {
         p,
         ...seq(lf, [
           [0, 'tiredWalk', 'suspicious'],
-          [W('selidik', 'menyentuh'), 'think', 'determined'],
+          [W('selidik', 'menyentuh'), 'idle', 'determined'],
         ]),
         gaze: [-29.8, 1.0, 5.6],
       },
@@ -264,7 +278,7 @@ export function stage(f: number): Stage {
         who: 'oldman',
         p: [-29.8, 0, 5.6],
         ...seq(lf, [
-          [0, 'think', 'neutral'],
+          [0, 'idle', 'neutral'],
           [W('selidik', 'tidak'), 'lookSide', 'suspicious'],
         ]),
         gaze: [-30.2, 1.0, 5.0],
@@ -295,8 +309,8 @@ export function stage(f: number): Stage {
       p: [-28.8, 0, 5.8],
       ...seq(lf, [
         [0, 'tiredWalk', 'neutral'],
-        [W('temu', 'melelehkannya'), 'present', 'happy'],
-        [W('temu', 'menuangnya'), 'present', 'proud'],
+        [W('temu', 'melelehkannya'), 'idle', 'happy'],
+        [W('temu', 'menuangnya'), 'idle', 'proud'],
         [W('temu', 'cetakan.'), 'proud', 'proud'],
       ]),
       gaze: 'cam',
@@ -313,8 +327,8 @@ export function stage(f: number): Stage {
       p: [-24, 0, 2.6],
       talk: true,
       ...seq(lf, [
-        [0, 'talk', 'neutral'],
-        [W('penjelasan', 'bekas'), 'eureka', 'proud'],
+        [0, 'idle', 'neutral'],
+        [W('penjelasan', 'bekas'), 'proud', 'proud'],
         [W('penjelasan', 'dibuat'), 'proud', 'proud'],
       ]),
       gaze: 'cam',
@@ -335,15 +349,18 @@ export function stage(f: number): Stage {
         who: 'kid',
         p: [-23, 0, 2.9],
         ...seq(lf, [
-          [0, 'point', 'happy'],
-          [W('end', 'BISA'), 'eureka', 'proud'],
-          [W('end', 'menyimpan'), 'present', 'happy'],
+          [0, 'talk', 'happy'],
+          [W('end', 'BISA'), 'proud', 'proud'],
+          [W('end', 'menyimpan'), 'proud', 'happy'],
         ]),
         gaze: 'cam',
       },
       {
         who: 'teacher',
-        p: [-24.5, 0, 2.6],
+        // v4: guru menonton dari baris bangku (x -25,5, z 5,4), bukan
+        // di depan papan — di posisi lama (-24,5, 2,6) kepalanya
+        // menutupi "3 x 4 = 12" di papan pada FS end (MP4 final t_017).
+        p: [-25.5, 0, 5.4],
         ...seq(lf, [[0, 'idle', 'happy']]),
         gaze: [-23, 1.0, 2.9],
       },

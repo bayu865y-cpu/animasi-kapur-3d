@@ -59,6 +59,29 @@
 //     Aturan: ECU insert WAJIB hold >= 0,3 dtk, ideal >= 0,5 dtk.
 //   - Setiap key set arc: 0 (pola Keranjang v2 — ARC_DRIFT ±5° berbahaya
 //     di dekat fasad warung dan meja guru).
+//   - v4 SNAP CUT (Poin 34, bukti MP4 final t_003/t_005): travelling
+//     dolly/arc antar key yang subjek/zonanya BERBEDA melewati ruang
+//     kosong — frame t_005 (12 dtk) SATU frame penuh tanpa subjek
+//     (langit + lapangan + lantai), t_003 ECU tanpa kapur (kamera masih
+//     dalam perjalanan di atas buku). Perjalanan itu terjadi karena
+//     kamera mulai bergerak `lead` detik SEBELUM key dan bergerak
+//     selama `dur` (0,5-0,8 dtk) — jadi ~40% tiap framing adalah
+//     transit. Perbaikan: transisi antar subjek/zona = HARD CUT —
+//     key target `move: 'dolly', lead: 0, dur: 0.05, smooth: 0` (kamera
+//     melompat dalam 1-2 frame, seperti hard cut referensi) + key
+//     SUMBER `track: 2`. Yang TETAP travelling (dur 0,75-0,8) hanya
+//     push-in/arc ke subjek YANG SAMA (WS->CU, MS->CU, FS->CU):
+//     subjek tidak pernah keluar frame selama gerak itu.
+//   - v4 ECU (Poin 36): F14 + F24 yang dulu CU jadi ECU (ecu: true,
+//     fov 35) — di CU, rect grup membuat kapur cuma ~15% lebar frame
+//     (t_008/t_016). ECU + rect prop 0,11 m = kapur ~43% lebar frame.
+//   - v4 sy (Poin 37 + CAPT): CU sy 0,08 / MCU sy 0,05 — subjek naik
+//     ~8% frame supaya pita caption 70% jatuh di rok/celana, bukan di
+//     dada/ikat pinggang. Cek still: sy kebesaran memotong topi (CROP).
+//   - v4 langit (Poin 6): el wide naik — F1 8->10, F2 6->9, F26 5->8
+//     (el tinggi = kamera menunduk = langit <20% frame).
+//   - v4 papan (Poin 7): F7 az 10->0 — papan JADWAL tepat di belakang
+//     Dodi, tidak terpotong tepi ("SELASA: BAHA..." di t_004).
 //
 // DAFTAR FRAMING per beat (zona | skala | az/el | gerak):
 //   hook       Z3->Z1   WS halaman az 0 el 8 fov 55 hold
@@ -121,11 +144,14 @@ import {SHOT_REAL as R} from './timeline';
 
 export const PROPS: Props = {
   // kapur di atas meja guru (-22, 3.4), pusat y ~0.84 (meja 0,78 +
-  // kapur 0,05). Rect mencakup kapur UTUH + konteks meja (pola Kopi:
-  // rect rapat membuat kamera terlalu dekat dan prop jadi dinding blur).
-  kapur: [[-22, 0.84, 3.4], [0.14, 0.06, 0.14]],
+  // kapur 0,05). Rect v4 [0,11, 0,05, 0,11] (dulu 0,14): kapur
+  // 0,095 m mengisi ~43% lebar frame ECU (Poin 36, >=40%) — rect
+  // 0,14 membuat kapur cuma ~34% (MP4 final t_008/t_016: kapur
+  // seperti pil kecil). Rect tetap mencakup kapur UTUH + konteks
+  // meja ~5 cm tiap sisi (pola Kopi).
+  kapur: [[-22, 0.84, 3.4], [0.11, 0.05, 0.11]],
   // kapur baru di atas meja guru (-21.8, 3.5), muncul di penjelasan/end
-  kapurBaru: [[-21.8, 0.84, 3.5], [0.14, 0.06, 0.14]],
+  kapurBaru: [[-21.8, 0.84, 3.5], [0.11, 0.05, 0.11]],
   // panci leleh di atas meja gudang (-30.4, 5.0), pusat y ~1.05
   panci: [[-30.4, 1.05, 5.0], [0.25, 0.2, 0.25]],
   // cetakan + kapur baru di atas meja gudang (-30.0, 5.1), pusat y ~0.86
@@ -142,34 +168,34 @@ export const TAKES: Take[] = [
     why: 'Z3 HALAMAN (pagi, day) -> Z1 KELAS: WS halaman sebagai establishing (tiang bendera + kerumunan rapat + gedung sekolah + pohon tinggi di latar), WS kelas travelling masuk (papan KELAS 3 + bangku), CU guru saat "tidak pernah habis"',
     keys: [
       K(R.hook, ['kid', 'youngman', 'shopper2', 'preacher', 'rancher'], 'WS', 0, 8, 55, {push: 1.04, arc: 0, track: 2}),
-      K(T('hook', 'kelas'), ['teacher', 'kid', 'youngman'], 'WS', 15, 6, 55, {push: 1.04, arc: 0, smooth: 0, track: 2}),
-      K(T('hook', 'tidak'), 'teacher', 'CU', 20, 4, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.07, arc: 0, smooth: 0, track: 2}),
+      K(T('hook', 'kelas'), ['teacher', 'kid', 'youngman'], 'WS', 15, 6, 55, {move: 'dolly', lead: 0.25, dur: 0.8, push: 1.04, arc: 0, smooth: 0, track: 2}),
+      K(T('hook', 'tidak'), 'teacher', 'CU', 20, 4, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.07, arc: 0, smooth: 0, track: 2, sy: 0.08}),
     ],
   },
   {
     name: 'tokoh',
     why: 'Z1 KELAS (pagi, day): MCU guru menulis di papan, ECU kapur saat "sejumput" (kapur tinggal sejumput — insert tepat saat kata diucapkan), CU guru bingung saat "tidak pernah memendek"',
     keys: [
-      K(R.tokoh, 'teacher', 'MCU', 25, 4, 40, {push: 1.05, arc: 0, smooth: 0}),
-      K(T('tokoh', 'tinggal'), 'prop:kapur', 'ECU', 30, 10, 40, {ecu: true, move: 'dolly', lead: 0.2, dur: 0.5, push: 1.07, arc: 0, smooth: 0, track: 2}),
-      K(T('tokoh', 'tidak'), 'teacher', 'CU', -20, 4, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.07, arc: 0, smooth: 0, track: 2}),
+      K(R.tokoh, 'teacher', 'MCU', 25, 4, 40, {push: 1.05, arc: 0, smooth: 0, track: 2, sy: 0.05}),
+      K(T('tokoh', 'tinggal'), 'prop:kapur', 'ECU', 30, 10, 35, {ecu: true, move: 'dolly', lead: 0, dur: 0.05, push: 1.07, arc: 0, smooth: 0, track: 2}),
+      K(T('tokoh', 'tidak'), 'teacher', 'CU', -20, 4, 40, {move: 'arc', lead: 0, dur: 0.05, push: 1.07, arc: 0, smooth: 0, track: 2, sy: 0.08}),
     ],
   },
   {
     name: 'korban1',
     why: 'Z2 LORONG/SELASAR (pagi, day): MCU Dodi menghitung jarinya, ECU kapur saat "kapur yang sama" (ulang insert ECU dengan detail baru — pola ref05/06), MCU Dodi bangga saat "tetap sepanjang jari"',
     keys: [
-      K(R.korban1, 'kid', 'MCU', 10, 4, 40, {push: 1.05, arc: 0, smooth: 0}),
-      K(T('korban1', 'kapur'), 'prop:kapur', 'ECU', 45, 8, 40, {ecu: true, move: 'dolly', lead: 0.2, dur: 0.5, push: 1.07, arc: 0, smooth: 0, track: 2}),
-      K(T('korban1', 'tetap'), 'kid', 'MCU', -25, 5, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.07, arc: 0, smooth: 0, track: 2}),
+      K(R.korban1, 'kid', 'MCU', 0, 4, 40, {push: 1.05, arc: 0, smooth: 0, track: 2, sy: 0.05}),
+      K(T('korban1', 'kapur'), 'prop:kapur', 'ECU', 45, 8, 35, {ecu: true, move: 'dolly', lead: 0, dur: 0.05, push: 1.07, arc: 0, smooth: 0, track: 2}),
+      K(T('korban1', 'tetap'), 'kid', 'MCU', -25, 5, 40, {move: 'arc', lead: 0, dur: 0.05, push: 1.07, arc: 0, smooth: 0, track: 2, sy: 0.05}),
     ],
   },
   {
     name: 'korban2',
     why: 'Z3 HALAMAN (pagi, day): WS halaman (guru baru di tengah kerumunan + tiang bendera), CU guru baru tertawa, MCU guru baru menunjuk saat "mengganti kapur diam-diam"',
     keys: [
-      K(R.korban2, ['youngman', 'kid', 'shopper2', 'preacher'], 'WS', -15, 6, 50, {push: 1.04, arc: 0, smooth: 0}),
-      K(T('korban2', 'tertawa.'), 'youngman', 'CU', 15, 4, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.08, arc: 0, smooth: 0, track: 2}),
+      K(R.korban2, ['youngman', 'kid', 'shopper2', 'preacher'], 'WS', -15, 6, 50, {push: 1.04, arc: 0, smooth: 0, track: 2}),
+      K(T('korban2', 'tertawa.'), 'youngman', 'CU', 15, 4, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.08, arc: 0, smooth: 0, track: 2, sy: 0.08}),
       K(T('korban2', 'mengganti'), 'youngman', 'MCU', -20, 5, 40, {move: 'pullpush', lead: 0.2, dur: 0.8, push: 1.06, arc: 0, smooth: 0, track: 2}),
     ],
   },
@@ -177,9 +203,9 @@ export const TAKES: Take[] = [
     name: 'bukti',
     why: 'Z1 KELAS (sore, golden): CU Bu Sari memeriksa kapur di meja guru, CU kapur dari atas (el 25, top-down-ish) saat "kapur" — kapur biasa + debu normal, MCU Bu Sari bingung saat "tidak ada yang aneh". F13 digeser "memeriksa" -> "kapur" supaya F13 1,17 dtk (bukan flash 0,69 dtk).',
     keys: [
-      K(R.bukti, 'nurse', 'CU', 180, 4, 40, {push: 1.05, arc: 0, smooth: 0}),
-      K(T('bukti', 'kapur'), 'prop:kapur', 'CU', 60, 25, 40, {move: 'dolly', lead: 0.2, dur: 2.0, push: 1.07, arc: 0, smooth: 0, track: 2}),
-      K(T('bukti', 'tidak'), 'nurse', 'MCU', 180, 6, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.06, arc: 0, smooth: 0, track: 2}),
+      K(R.bukti, 'nurse', 'CU', 180, 4, 40, {push: 1.05, arc: 0, smooth: 0, track: 2, sy: 0.08}),
+      K(T('bukti', 'kapur'), 'prop:kapur', 'ECU', 45, 14, 35, {ecu: true, move: 'dolly', lead: 0, dur: 0.05, push: 1.07, arc: 0, smooth: 0, track: 2}),
+      K(T('bukti', 'tidak'), 'nurse', 'MCU', 180, 6, 40, {move: 'arc', lead: 0, dur: 0.05, push: 1.06, arc: 0, smooth: 0, track: 2, sy: 0.05}),
     ],
   },
   {
@@ -187,36 +213,36 @@ export const TAKES: Take[] = [
     why: 'Z4 GUDANG KAPUR (malam, golden): EWS Dodi menyelinap dari selatan gudang (az 90: gudang + pagar + kanopi gelap jadi latar), MCU OVER-SHOULDER dari belakangnya ke arah Pak Tua saat "malam" (~1,9 dtk), CU Dodi curiga saat "menyentuh kapur"',
     keys: [
       K(R.selidik, 'kid', 'EWS', 90, 8, 22, {push: 1.04, arc: 0, smooth: 0, track: 2}),
-      K(T('selidik', 'malam.'), 'oldman', 'MCU', -70, 4, 22, {move: 'pullpush', lead: 0.2, dur: 0.8, push: 1.06, arc: 0, smooth: 0, track: 2}),
-      K(T('selidik', 'menyentuh'), 'kid', 'CU', -20, 5, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.07, arc: 0, smooth: 0, track: 2}),
+      K(T('selidik', 'malam.'), 'oldman', 'MCU', -70, 4, 22, {move: 'pullpush', lead: 0, dur: 0.05, push: 1.06, arc: 0, smooth: 0, track: 2, sy: 0.05}),
+      K(T('selidik', 'menyentuh'), 'kid', 'CU', -20, 5, 40, {move: 'arc', lead: 0, dur: 0.05, push: 1.07, arc: 0, smooth: 0, track: 2, sy: 0.08}),
     ],
   },
   {
     name: 'temu',
     why: 'KILAS BALIK day: MS Pak Tua mengumpulkan sisa kapur (travelling dolly panjang 2,5 dtk, gaya A), CU low-angle Pak Tua saat "kapur" (el -4 — sudut ekstrem video ini), CU panci leleh saat "melelehkannya", ECU cetakan saat "menuangnya" (kapur baru muncul di cetakan)',
     keys: [
-      K(R.temu, 'oldman', 'MS', 15, 4, 44, {move: 'dolly', lead: 0.3, dur: 2.0, push: 1.1, arc: 0, smooth: 0}),
-      K(T('temu', 'kapur'), 'oldman', 'CU', -20, -4, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.07, arc: 0, smooth: 0, track: 2}),
-      K(T('temu', 'melelehkannya'), 'prop:panci', 'CU', 20, 10, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.07, arc: 0, smooth: 0, track: 2}),
-      K(T('temu', 'menuangnya'), 'prop:cetakan', 'ECU', 150, 25, 40, {ecu: true, move: 'dolly', lead: 0.2, dur: 0.75, push: 1.07, arc: 0, smooth: 0, track: 2}),
+      K(R.temu, 'oldman', 'MS', 15, 4, 44, {move: 'dolly', lead: 0.3, dur: 2.0, push: 1.1, arc: 0, smooth: 0, track: 2}),
+      K(T('temu', 'kapur'), 'oldman', 'CU', -20, -4, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.07, arc: 0, smooth: 0, track: 2, sy: 0.08}),
+      K(T('temu', 'melelehkannya'), 'prop:panci', 'CU', 20, 15, 40, {move: 'dolly', lead: 0, dur: 0.05, push: 1.07, arc: 0, smooth: 0, track: 2}),
+      K(T('temu', 'menuangnya'), 'prop:cetakan', 'ECU', 150, 45, 35, {ecu: true, move: 'dolly', lead: 0, dur: 0.05, push: 1.07, arc: 0, smooth: 0, track: 2}),
     ],
   },
   {
     name: 'penjelasan',
     why: 'Z1 KELAS (pagi besok, day): MCU guru menjelaskan "Kapur itu bukan ajaib" — el 12 (bukan 5) supaya kamera melompati meja guru 0,78 m: meja jadi permukaan di bawah frame, bukan dinding (pelajaran Pesulap F23). CU kapur baru di meja saat "kapur bekas" (dolly lambat 3,0 dtk karena hold-nya panjang 4,4 dtk), MCU guru bangga saat "dibuat ulang"',
     keys: [
-      K(R.penjelasan, 'teacher', 'MCU', 55, 12, 40, {push: 1.05, arc: 0, smooth: 0}),
-      K(T('penjelasan', 'bekas'), 'prop:kapurBaru', 'CU', 120, 25, 40, {move: 'dolly', lead: 0.2, dur: 3.0, push: 1.07, arc: 0, smooth: 0}),
-      K(T('penjelasan', 'dibuat'), 'teacher', 'MCU', -15, 8, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.06, arc: 0, smooth: 0}),
+      K(R.penjelasan, 'teacher', 'MCU', 55, 12, 40, {push: 1.05, arc: 0, smooth: 0, track: 2, sy: 0.05}),
+      K(T('penjelasan', 'bekas'), 'prop:kapurBaru', 'ECU', 120, 20, 35, {ecu: true, move: 'dolly', lead: 0, dur: 0.05, push: 1.07, arc: 0, smooth: 0, track: 2}),
+      K(T('penjelasan', 'dibuat'), 'teacher', 'MCU', -15, 8, 40, {move: 'arc', lead: 0, dur: 0.05, push: 1.06, arc: 0, smooth: 0, track: 2, sy: 0.05}),
     ],
   },
   {
     name: 'end',
     why: 'Z1 KELAS (pagi besok, day): FS crane-up rombongan (Dodi di papan, guru + guru baru + Bu Sari menonton) — az -15 dari barat daya supaya tiang listrik (x -20, z 12,6) keluar frame (pelajaran Pesulap: tiang az 18 membelah frame), CU Dodi saat "BISA", MCU Dodi saat "menyimpan potongannya"',
     keys: [
-      K(R.end, ['kid', 'teacher', 'youngman', 'nurse'], 'FS', -15, 5, 50, {crane: 2, push: 1.04, arc: 0, smooth: 0}),
-      K(T('end', 'BISA'), 'kid', 'CU', 0, 3, 40, {move: 'dolly', lead: 0.2, dur: 0.75, push: 1.07, arc: 0}),
-      K(T('end', 'menyimpan'), 'kid', 'MCU', 10, 5, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.06, arc: 0}),
+      K(R.end, ['kid', 'teacher', 'youngman', 'nurse'], 'FS', -15, 8, 50, {crane: 2, push: 1.04, arc: 0, smooth: 0, track: 2}),
+      K(T('end', 'BISA'), 'kid', 'CU', 0, 3, 40, {move: 'dolly', lead: 0.2, dur: 0.75, push: 1.07, arc: 0, sy: 0.08}),
+      K(T('end', 'menyimpan'), 'kid', 'MCU', 10, 5, 40, {move: 'arc', lead: 0.25, dur: 0.8, push: 1.06, arc: 0, sy: 0.05}),
     ],
   },
 ];

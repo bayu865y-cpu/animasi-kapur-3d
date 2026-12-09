@@ -24,8 +24,11 @@ const MINE: [number, number, number, number, number, number, string][] = [
   [-28.05, -26.95, 0, 0.75, 6.12, 6.68, 'bangku kiri 2'],
   [-25.05, -23.95, 0, 0.75, 6.12, 6.68, 'bangku tengah 2'],
   [-22.05, -20.95, 0, 0.75, 6.12, 6.68, 'bangku kanan 2'],
-  // papan JADWAL PELAJARAN: x -10.9..-9.1, z 4.9..5.1, tinggi 2.2
-  [-10.9, -9.1, 0, 2.2, 4.9, 5.1, 'papan jadwal'],
+  // papan JADWAL PELAJARAN: x -10.8..-9.2, z 4.9..5.1, tinggi 1.9
+  // (v4: papan diperkecil 1,8 -> 1,5 m + diturunkan)
+  [-10.8, -9.2, 0, 1.9, 4.9, 5.1, 'papan jadwal'],
+  // rak buku: x -20.0..-18.6, z 1.7..2.1, tinggi 1.95 (v4, baru)
+  [-20.0, -18.6, 0, 1.95, 1.7, 2.1, 'rak buku'],
   // bangku lorong: x -6.8..-5.2, z 5.35..5.85, tinggi 0.5
   [-6.8, -5.2, 0, 0.5, 5.35, 5.85, 'bangku lorong'],
   // tiang bendera: x -6.1..-5.9, z 12.9..13.1, tinggi 6.0
